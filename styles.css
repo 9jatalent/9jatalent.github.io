@@ -69,3 +69,25 @@ body.dark{--white:#152522;--ivory:#1b302b;--ink:#edf5f1;--muted:#a9bbb4;--line:#
     margin-right: 12px;
   }
 }
+
+/* Authentication dark mode */
+
+body.dark .auth-section {
+  background: #192c28;
+}
+
+body.dark .auth-container {
+  background: #1d322d;
+  color: #edf5f1;
+}
+
+body.dark .auth-container input,
+body.dark .auth-container select {
+  background: #152522;
+  color: #edf5f1;
+  border-color: #30453f;
+}
+
+body.dark .auth-container hr {
+  border-color: #30453f;
+}
