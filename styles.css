@@ -151,3 +151,29 @@ body.dark .auth-container hr {
     align-items: flex-start;
   }
 }
+
+.footer-inner {
+  gap: 24px;
+}
+
+.footer-meta {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-meta .footer-credit {
+  margin-top: 5px;
+}
+
+@media (max-width: 650px) {
+  .footer-inner {
+    gap: 16px;
+  }
+
+  .footer-meta {
+    gap: 8px;
+    margin-top: 8px;
+  }
+}
