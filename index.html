@@ -128,6 +128,56 @@
     <section class="join-section" id="join">
       <div class="container join-inner"><div><span class="eyebrow eyebrow-light">Your moment starts here</span><h2>What can you do?</h2><p>Make your ability visible. Your next opportunity could be closer than you think.</p></div><a class="button button-gold" href="mailto:hello@9jatalent.example?subject=I%20want%20to%20join%209jaTalent">Join the community <span>→</span></a></div>
     </section>
+    <section class="section auth-section" id="account">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Join our community</span>
+        <h2>Your 9jaTalent account</h2>
+        <p>Create an account or sign in to continue.</p>
+      </div>
+    </div>
+
+    <div class="auth-container">
+      <h3>Create an account</h3>
+
+      <form id="signupForm">
+        <label for="signupName">Full name</label>
+        <input id="signupName" type="text" required>
+
+        <label for="signupEmail">Email address</label>
+        <input id="signupEmail" type="email" required>
+
+        <label for="signupPassword">Password</label>
+        <input id="signupPassword" type="password" minlength="8" required>
+
+        <label for="signupRole">I want to join as</label>
+        <select id="signupRole" required>
+          <option value="talent">Talent</option>
+          <option value="customer">Customer</option>
+        </select>
+
+        <button class="button" type="submit">Create account</button>
+        <p id="signupMessage" aria-live="polite"></p>
+      </form>
+
+      <hr>
+
+      <h3>Already have an account?</h3>
+
+      <form id="loginForm">
+        <label for="loginEmail">Email address</label>
+        <input id="loginEmail" type="email" required>
+
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required>
+
+        <button class="button" type="submit">Log in</button>
+        <p id="loginMessage" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
   </main>
 
   <footer class="site-footer" id="how-it-works">
