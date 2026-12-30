@@ -11,71 +11,94 @@ const loginMessage = document.getElementById("loginMessage");
 
 const accountSection = document.getElementById("account");
 const authContainer = accountSection.querySelector(".auth-container");
+const mainNav = document.getElementById("mainNav");
 
-// Create welcome area
+const loginLink = document.querySelector(".login-link");
+const joinLink = document.querySelector('a.button.button-small[href="#account"]');
+
+// Create the welcome screen
 const welcomeBox = document.createElement("div");
 welcomeBox.id = "accountWelcome";
-welcomeBox.hidden = true;
-welcomeBox.style.cssText =
-  "padding:24px;margin:20px 0;border-radius:12px;background:#e5f5ef;color:#145b45;";
+welcomeBox.style.cssText = `
+  display: none;
+  padding: 28px;
+  margin: 20px 0;
+  border-radius: 14px;
+  background: #e5f5ef;
+  color: #145b45;
+`;
 
+const welcomeHeading = document.createElement("h2");
+const welcomeMessage = document.createElement("p");
+const signOutButton = document.createElement("button");
+
+signOutButton.type = "button";
+signOutButton.textContent = "Sign out";
+signOutButton.className = "button button-small";
+
+welcomeBox.append(welcomeHeading, welcomeMessage, signOutButton);
 accountSection.insertBefore(welcomeBox, authContainer);
 
-// Update the website when a user signs in or out
-function updateAccountUI(user) {
-  const loginLink = document.querySelector(".login-link");
-  const joinLink = document.querySelector('a.button.button-small[href="#account"]');
+// Create a header sign-out button
+const headerSignOut = document.createElement("button");
+headerSignOut.type = "button";
+headerSignOut.textContent = "Sign out";
+headerSignOut.className = "button button-small";
+headerSignOut.style.display = "none";
+mainNav.appendChild(headerSignOut);
 
+// Display the correct interface
+function updateAccountUI(user) {
   if (user) {
     const name = user.user_metadata?.full_name || "there";
 
-    welcomeBox.replaceChildren();
+    welcomeHeading.textContent = `Welcome to 9jaTalent, ${name}!`;
+    welcomeMessage.textContent =
+      "Your email is verified and you are signed in. Your journey starts here.";
 
-    const heading = document.createElement("h2");
-    heading.textContent = `Welcome to 9jaTalent, ${name}!`;
-
-    const message = document.createElement("p");
-    message.textContent =
-      "Your email has been verified and you're signed in. Your journey starts here.";
-
-    const logoutButton = document.createElement("button");
-    logoutButton.textContent = "Log out";
-    logoutButton.type = "button";
-
-    logoutButton.addEventListener("click", async () => {
-      const { error } = await supabaseClient.auth.signOut();
-
-      if (error) {
-        message.textContent = error.message;
-      }
-    });
-
-    welcomeBox.append(heading, message, logoutButton);
-    welcomeBox.hidden = false;
-    authContainer.hidden = true;
+    welcomeBox.style.display = "block";
+    authContainer.style.display = "none";
 
     if (loginLink) {
-      loginLink.textContent = "My account";
-      loginLink.href = "#account";
+      loginLink.style.display = "none";
     }
 
     if (joinLink) {
-      joinLink.hidden = true;
+      joinLink.style.display = "none";
     }
+
+    headerSignOut.style.display = "inline-block";
+
   } else {
-    welcomeBox.hidden = true;
-    authContainer.hidden = false;
+    welcomeBox.style.display = "none";
+    authContainer.style.display = "";
 
     if (loginLink) {
+      loginLink.style.display = "";
       loginLink.textContent = "Log in";
-      loginLink.href = "#account";
     }
 
     if (joinLink) {
-      joinLink.hidden = false;
+      joinLink.style.display = "";
     }
+
+    headerSignOut.style.display = "none";
   }
 }
+
+// Sign out
+async function signOutUser() {
+  if (!supabaseClient) return;
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert(error.message);
+  }
+}
+
+signOutButton.addEventListener("click", signOutUser);
+headerSignOut.addEventListener("click", signOutUser);
 
 // Registration
 signupForm.addEventListener("submit", async (event) => {
@@ -108,6 +131,7 @@ signupForm.addEventListener("submit", async (event) => {
     signupMessage.textContent = error
       ? error.message
       : "Registration successful! Check your email to confirm your account.";
+
   } catch (error) {
     signupMessage.textContent = error.message;
   }
@@ -128,20 +152,25 @@ loginForm.addEventListener("submit", async (event) => {
     const email = document.getElementById("loginEmail").value.trim();
     const password = document.getElementById("loginPassword").value;
 
-    const { error } = await supabaseClient.auth.signInWithPassword({
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
       email,
       password
     });
 
-    loginMessage.textContent = error
-      ? error.message
-      : "Welcome back!";
+    if (error) {
+      loginMessage.textContent = error.message;
+      return;
+    }
+
+    updateAccountUI(data.user);
+    loginMessage.textContent = "";
+
   } catch (error) {
     loginMessage.textContent = error.message;
   }
 });
 
-// Connect to Supabase and restore the user's session
+// Connect to Supabase and restore existing sessions
 (async () => {
   try {
     const { createClient } = await import(
@@ -159,20 +188,20 @@ loginForm.addEventListener("submit", async (event) => {
       SUPABASE_PUBLISHABLE_KEY
     );
 
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-      updateAccountUI(session?.user || null);
-    });
-
     const { data, error } = await supabaseClient.auth.getSession();
 
     if (error) throw error;
 
     updateAccountUI(data.session?.user || null);
 
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      updateAccountUI(session?.user || null);
+    });
+
     signupMessage.textContent = "Connection ready.";
 
   } catch (error) {
-    console.error("Supabase connection failed:", error);
+    console.error("Supabase authentication error:", error);
 
     signupMessage.textContent =
       "Unable to connect. Check your internet connection and refresh.";
