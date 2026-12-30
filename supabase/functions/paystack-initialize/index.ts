@@ -9,10 +9,6 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
   const respond = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -22,18 +18,20 @@ Deno.serve(async (req: Request) => {
       },
     });
 
-  try {
-    if (req.method !== "POST") {
-      return respond({ error: "Method not allowed" }, 405);
-    }
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
 
+  if (req.method !== "POST") {
+    return respond({ error: "Method not allowed" }, 405);
+  }
+
+  try {
     const authorization = req.headers.get("Authorization");
 
     if (!authorization?.startsWith("Bearer ")) {
       return respond({ error: "Authentication required" }, 401);
     }
-
-    const token = authorization.slice(7);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -44,8 +42,10 @@ Deno.serve(async (req: Request) => {
       return respond({ error: "Server configuration is incomplete" }, 500);
     }
 
-    // Authenticate the customer.
-    const supabase = createClient(supabaseUrl, anonKey, {
+    const token = authorization.slice(7);
+
+    // Authenticate the customer using their own session.
+    const customerClient = createClient(supabaseUrl, anonKey, {
       global: {
         headers: { Authorization: authorization },
       },
@@ -56,14 +56,14 @@ Deno.serve(async (req: Request) => {
     });
 
     const { data: userData, error: authError } =
-      await supabase.auth.getUser(token);
+      await customerClient.auth.getUser(token);
 
     if (authError || !userData.user?.email) {
       return respond({ error: "Invalid customer session" }, 401);
     }
 
     const body = await req.json();
-    const bookingId = body.booking_id;
+    const bookingId = body?.booking_id;
 
     if (
       typeof bookingId !== "string" ||
@@ -74,12 +74,11 @@ Deno.serve(async (req: Request) => {
       return respond({ error: "A valid booking_id is required" }, 400);
     }
 
-    // Prepare or retrieve the booking transaction.
-    // This RPC checks that the authenticated customer owns the booking.
-    const { data: rpcData, error: rpcError } = await supabase.rpc(
-      "prepare_booking_payment",
-      { p_booking_id: bookingId }
-    );
+    // The database determines the amount and checks booking ownership.
+    const { data: rpcData, error: rpcError } =
+      await customerClient.rpc("prepare_booking_payment", {
+        p_booking_id: bookingId,
+      });
 
     if (rpcError) {
       return respond({ error: "Could not prepare booking payment" }, 400);
@@ -87,13 +86,14 @@ Deno.serve(async (req: Request) => {
 
     const transaction = Array.isArray(rpcData) ? rpcData[0] : rpcData;
 
-    if (!transaction?.transaction_id || !transaction?.payment_reference) {
+    if (
+      !transaction?.transaction_id ||
+      !transaction?.payment_reference
+    ) {
       return respond({ error: "Invalid transaction response" }, 500);
     }
 
-    if (
-      transaction.transaction_status === "success"
-    ) {
+    if (transaction.transaction_status === "success") {
       return respond({ error: "This booking has already been paid" }, 409);
     }
 
@@ -104,6 +104,13 @@ Deno.serve(async (req: Request) => {
       }, 409);
     }
 
+    const amountKobo = Number(transaction.payment_amount_ngn) * 100;
+
+    if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) {
+      return respond({ error: "Invalid payment amount" }, 500);
+    }
+
+    // Server-side client. Never expose this key to the browser.
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: {
         persistSession: false,
@@ -111,7 +118,7 @@ Deno.serve(async (req: Request) => {
       },
     });
 
-    // Claim the transaction once. This prevents duplicate initialization.
+    // Atomically claim this transaction once.
     const { data: claimed, error: claimError } = await admin
       .from("transactions")
       .update({ status: "processing" })
@@ -122,17 +129,12 @@ Deno.serve(async (req: Request) => {
 
     if (claimError || !claimed) {
       return respond({
-        error: "Payment is already being processed. Please try again later.",
+        error: "Payment is already being processed.",
+        reference: transaction.payment_reference,
       }, 409);
     }
 
-    // Paystack expects the amount in kobo.
-    const amountKobo = Number(transaction.payment_amount_ngn) * 100;
-
-    if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) {
-      return respond({ error: "Invalid payment amount" }, 500);
-    }
-
+    // Initialize payment with Paystack.
     const paystackResponse = await fetch(
       "https://api.paystack.co/transaction/initialize",
       {
@@ -144,6 +146,7 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           email: userData.user.email,
           amount: amountKobo,
+          currency: "NGN",
           reference: transaction.payment_reference,
           metadata: {
             booking_id: bookingId,
@@ -156,10 +159,8 @@ Deno.serve(async (req: Request) => {
     const paystackResult = await paystackResponse.json();
 
     if (!paystackResponse.ok || !paystackResult.status) {
-      // Do not reset to initialized automatically:
-      // the provider's response may be ambiguous.
       return respond({
-        error: "Paystack could not confirm payment initialization.",
+        error: "Paystack did not confirm initialization.",
         reference: transaction.payment_reference,
       }, 502);
     }
@@ -167,51 +168,27 @@ Deno.serve(async (req: Request) => {
     const payment = paystackResult.data;
 
     if (
-      payment.reference !== transaction.payment_reference ||
-      !payment.authorization_url
+      payment?.reference !== transaction.payment_reference ||
+      typeof payment?.authorization_url !== "string" ||
+      typeof payment?.access_code !== "string"
     ) {
       return respond({ error: "Unexpected Paystack response" }, 502);
     }
 
-    // Preserve existing provider_payload fields.
-    const { data: existing, error: readError } = await admin
-      .from("transactions")
-      .select("provider_payload")
-      .eq("id", transaction.transaction_id)
-      .single();
+    // Save Paystack details using the restricted database helper.
+    const { data: saved, error: saveError } = await admin.rpc(
+      "save_paystack_initialization",
+      {
+        p_transaction_id: transaction.transaction_id,
+        p_reference: payment.reference,
+        p_access_code: payment.access_code,
+        p_authorization_url: payment.authorization_url,
+      }
+    );
 
-    if (readError) {
+    if (saveError || saved !== true) {
       return respond({
-        error: "Payment was initialized, but its record needs attention.",
-        reference: transaction.payment_reference,
-      }, 500);
-    }
-
-    const previousPayload =
-      existing?.provider_payload &&
-      typeof existing.provider_payload === "object" &&
-      !Array.isArray(existing.provider_payload)
-        ? existing.provider_payload
-        : {};
-
-    const { error: saveError } = await admin
-      .from("transactions")
-      .update({
-        provider_payload: {
-          ...previousPayload,
-          paystack: {
-            reference: payment.reference,
-            access_code: payment.access_code,
-            authorization_url: payment.authorization_url,
-          },
-        },
-      })
-      .eq("id", transaction.transaction_id)
-      .eq("status", "processing");
-
-    if (saveError) {
-      return respond({
-        error: "Payment was initialized, but its record needs attention.",
+        error: "Payment was initialized but its details could not be saved. Contact support.",
         reference: transaction.payment_reference,
       }, 500);
     }
@@ -223,7 +200,8 @@ Deno.serve(async (req: Request) => {
     });
 
   } catch (_error) {
-    return respond({ error: "An unexpected server error occurred" }, 500);
+    return respond({
+      error: "Payment initialization could not be completed. Contact support before retrying.",
+    }, 500);
   }
 });
-
