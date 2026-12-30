@@ -91,3 +91,11 @@ body.dark .auth-container select {
 body.dark .auth-container hr {
   border-color: #30453f;
 }
+
+.footer-credit {
+  font-size: 12px;
+  color: var(--teal);
+  margin-top: 8px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
