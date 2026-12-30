@@ -4,3 +4,68 @@
 body.dark{--white:#152522;--ivory:#1b302b;--ink:#edf5f1;--muted:#a9bbb4;--line:#30453f;--soft:#29463e;background:#152522;color:var(--ink)}body.dark .site-header{background:rgba(21,37,34,.95)}body.dark .main-nav a,body.dark .login-link{color:#c2d1cb}body.dark .hero{background:#1b302b}body.dark h1,body.dark .section-heading h2,body.dark .opportunity-card h3{color:#edf5f1}body.dark .category-card,body.dark .talent-card,body.dark .search-box,body.dark .opportunity-card{background:#1d322d;border-color:var(--line)}body.dark .discover-section{background:#192c28}body.dark .search-box input{background:transparent;color:white}body.dark .art-card-main,body.dark .floating-tag{background:#f8faf8;color:#203c39}body.dark .trust-strip{border-color:var(--line)}body.dark .opportunities{background:#152522}body.dark .category-card strong,body.dark .talent-name h3{color:#edf5f1}
 @media(max-width:850px){.main-nav{gap:14px}.main-nav a{font-size:11px}.nav-actions{gap:10px}.hero-grid{gap:15px}.category-grid{grid-template-columns:repeat(3,1fr)}.category-card{min-height:145px}.hero-art{transform:scale(.9)}}
 @media(max-width:650px){.container{width:min(100% - 34px,500px)}.site-header{height:67px}.nav-wrap{gap:10px}.brand{font-size:21px}.menu-toggle{display:block;margin-left:auto;font-size:22px}.main-nav{display:none;position:absolute;top:66px;left:0;right:0;background:white;border-bottom:1px solid var(--line);padding:18px 24px;flex-direction:column;align-items:flex-start;gap:18px}.main-nav.open{display:flex}.nav-actions{gap:9px}.nav-actions .login-link{display:none}.button-small{font-size:10px;padding:9px 10px}.theme-toggle{font-size:20px}.hero{padding:49px 0 36px}.hero-grid{grid-template-columns:1fr;gap:12px}.hero-copy{text-align:center}.hero-copy .eyebrow{justify-content:center;font-size:9px}h1{font-size:43px;letter-spacing:-2px;margin:14px auto}.hero-text{font-size:13px;margin:0 auto 20px}.search-box{margin:auto}.search-box input{font-size:11px}.search-box .button{font-size:10px;padding:11px 10px}.search-icon{padding:0 6px}.hero-note{justify-content:center;font-size:10px;margin-top:16px}.hero-art{height:300px;transform:scale(.83);margin:-8px 0 -20px}.art-card-main{width:230px}.art-photo{height:230px}.art-orbit{width:290px;height:290px}.orbit-two{width:350px;height:350px}.tag-top{right:0;top:35px}.tag-bottom{left:0;bottom:35px}.trust-inner{gap:9px;flex-wrap:wrap;font-size:10px}.trust-inner>span{width:100%;text-align:center}.trust-inner strong{font-size:11px}.section{padding:55px 0}.section-heading{align-items:flex-start;flex-direction:column;margin-bottom:20px}.section-heading h2{font-size:29px}.section-heading p{font-size:11px}.text-link{font-size:11px}.category-grid{grid-template-columns:repeat(2,1fr);gap:10px}.category-card{padding:15px 12px;min-height:140px}.category-card strong{font-size:11px}.category-card small{font-size:9px}.talent-grid{grid-template-columns:1fr;gap:13px}.talent-card{display:grid;grid-template-columns:112px 1fr;align-items:stretch}.talent-visual{height:130px}.visual-initials{font-size:37px}.talent-info{padding:13px 11px;display:flex;flex-direction:column;justify-content:center}.talent-meta{font-size:8px}.sample-label{align-self:flex-start}.clips-section{padding:50px 0}.clips-wrap{grid-template-columns:1fr;gap:28px}.clips-copy h2{font-size:36px}.clips-copy p{font-size:12px}.clip-preview{max-width:340px}.clip-screen{height:190px}.opportunity-grid{grid-template-columns:1fr;gap:10px}.opportunity-card{padding:17px;display:grid;grid-template-columns:43px 1fr;column-gap:12px}.opportunity-icon{grid-row:span 2;margin:0}.opportunity-card h3{align-self:end;font-size:13px}.opportunity-card p{font-size:10px}.join-inner{align-items:flex-start;flex-direction:column}.join-inner h2{font-size:30px}.footer-inner{flex-wrap:wrap;gap:10px}.footer-inner p{width:100%;order:3}.copyright{margin-left:auto;font-size:9px}}
+/* 9jaTalent Authentication Forms */
+
+.auth-section {
+  padding: 70px 0;
+  background: var(--background, #f5f8f7);
+}
+
+.auth-container {
+  max-width: 520px;
+  margin: 30px auto 0;
+  padding: 30px;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+}
+
+.auth-container h3 {
+  margin-bottom: 20px;
+}
+
+.auth-container form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-container label {
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.auth-container input,
+.auth-container select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dce5e2;
+  border-radius: 9px;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.auth-container button {
+  margin-top: 12px;
+  cursor: pointer;
+}
+
+.auth-container hr {
+  margin: 30px 0;
+  border: 0;
+  border-top: 1px solid #e5eae8;
+}
+
+#signupMessage,
+#loginMessage {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .auth-container {
+    padding: 22px;
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+}
